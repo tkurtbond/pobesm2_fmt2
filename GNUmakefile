@@ -15,6 +15,8 @@
 
 SHELL = bash
 
+PANDOC ?= pandoc
+
 POC      ?= poc
 # Size model: polibfyaml requires -OC, and models can't be mixed, so
 # every module here -- ArgParser's, Ropes' and polibfyaml's included --
@@ -229,7 +231,7 @@ $(BUILD)/%-tbl-ascii-minus-nosubtotals.gen.rst: test/data/%.yaml $(PROGRAM) | $(
 
 #MS_COLUMNS = -V twocolumns
 $(BUILD)/%.ms.pdf: $(BUILD)/%.gen.rst
-	pandoc -r rst -w ms --template=tkb $(MS_COLUMNS) -o $@ $<
+	$(PANDOC) -r rst -w ms --template=tkb $(MS_COLUMNS) -o $@ $<
 
 .PRECIOUS: $(BUILD)/%.gen.rst
 
