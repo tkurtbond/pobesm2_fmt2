@@ -3,8 +3,8 @@ MODULE Besm2Text; (* What this program needs of text that Ropes doesn't have *)
 (* Every string in this program is a Ropes.Rope, and callers use Ropes
    directly for whatever it provides.  This module adds only what it
    lacks, or names it as the Ada version does: decimal integers, the
-   width of UTF-8 text in characters, the Ada version's trimming and case
-   folding (Ropes' own differ from them: see Trim and FoldCI), a growable
+   width of UTF-8 text in characters, the Ada version's trimming and UTF-8
+   case mapping (Ropes' own differ from them: see Trim and FoldCI), a growable
    list of ropes with Join and a stable sort, and a flat copy for the few
    procedures that take an ARRAY OF CHAR.  Most of these are now thin
    wrappers of Ropes' own: Ropes took them over from here and from the
@@ -18,7 +18,7 @@ MODULE Besm2Text; (* What this program needs of text that Ropes doesn't have *)
    Independent of Fyaml, like the Ada Text_Layout, so it can be tested
    without YAML. *)
 
-IMPORT Ropes;
+IMPORT Ropes, RopesUtf8;
 
 TYPE
   Rope* = Ropes.Rope;
@@ -88,26 +88,20 @@ END Trim;
 
 (* ---- Case-insensitive order ---- *)
 
-(* Ada.Characters.Handling.To_Lower, which the Ada version sorts with:
-   it lowers A..Z and also the Latin-1 capitals C0X..DEX except D7X.
-   In UTF-8 those are lead bytes, so this doesn't lower non-ASCII
-   letters, but it does move names starting with some of them (C3X,
-   for example, becomes E3X) relative to others.  Copied as is so that
-   names sort as they do in the Ada version (the Buffer port's PLAN.md,
-   open questions).  Ropes.LowerChar, and so Ropes.CompareNoCase, fold
-   A..Z only. *)
-PROCEDURE Lower(c: CHAR): CHAR;
-BEGIN
-  IF ((c >= "A") & (c <= "Z")) OR ((c >= 0C0X) & (c <= 0DEX) & (c # 0D7X)) THEN
-    RETURN CHR(ORD(c) + 32)
-  END;
-  RETURN c
-END Lower;
+(* The Ada version sorts names with BESM2_Fmt.Utf8_Case.Lower, which maps
+   case as UTF-8 (the Ada besm2_fmt's PLAN.md, §10): simple mapping, one
+   code point to one, from tables generated from the UCD, with invalid
+   UTF-8 passed through unchanged.  RopesUtf8 maps the same way, through
+   pounicode's tables from the same UCD version, and Ropes' own test-poc
+   checks the two agree byte for byte.  Ropes.CompareNoCase folds A..Z
+   only.  The voc build (obesm2_fmt2) still lowers bytes as Latin-1, so
+   the two differ on names whose first differing letter isn't ASCII. *)
 
-(* r with every byte lowered as the Ada version lowers it: the key
-   names are sorted by. *)
+(* r lowered as the Ada version lowers it: the key names are sorted
+   by.  Lowered, not folded (RopesUtf8.Fold), since the two differ for
+   a few characters, final ς among them. *)
 PROCEDURE FoldCI*(r: Rope): Rope;
-BEGIN RETURN Ropes.Map(r, Lower)
+BEGIN RETURN RopesUtf8.Lower(r)
 END FoldCI;
 
 (* TRUE if a comes before b ignoring case, as the Ada version's CI_Less:

@@ -30,7 +30,8 @@ its tests belongs in both.
 | Its binary (an oracle for `make compare`) | `~/Repos/RPG/Tools/obesm2_fmt2/obesm2_fmt2` (build with `make` there) |
 | The Buffer port | `~/Repos/RPG/Tools/obesm2_fmt/` (`src/`, `PLAN.md`, `ADA-DIFFERENCES.md`, `VOC-GC-BUG.md`) |
 | Its binary (the other oracle for `make compare`) | `~/Repos/RPG/Tools/obesm2_fmt/obesm2_fmt` (build with `make` there) |
-| Ropes | `~/Repos/Oberon/Ropes/` (`AGENTS.md`, `Ropes.Mod`, `RopeTest.Mod`, `pocGNUmakefile`); poc library `ropes` in `$POCLIBDIR` |
+| Ropes | `~/Repos/Oberon/Ropes/` (`AGENTS.md`, `Ropes.Mod`, `RopesUtf8.Mod`, `RopeTest.Mod`, `pocGNUmakefile`); poc libraries `ropes` and `ropesutf8` in `$POCLIBDIR` |
+| pounicode (Unicode tables, for `ropesutf8`) | `~/Repos/Oberon/pounicode/`; poc library `pounicode` in `$POCLIBDIR` |
 | Ada program | `~/Repos/RPG/Tools/besm2_fmt/` |
 | Ada binary (the oracle for `make golden`) | `~/Repos/RPG/Tools/besm2_fmt/besm2_fmt` |
 | Original Scheme binary | `~/local/bin/besm2-rst` (on `PATH`) |
@@ -73,15 +74,15 @@ make print-VAR  # show a makefile variable
   step 1.
 - **Don't copy `Ropes.Mod`, `ArgParser.Mod` or polibfyaml's modules
   into this repo.** They come compiled, from the poc libraries
-  `argparser`, `ropes` and `polibfyaml`, all in `POCLIBDIR` (default
-  `~/.local/lib/poc`), on poc's library path, where
-  `make -f pocGNUmakefile install` in ArgParser and Ropes and
-  `make install` in polibfyaml put them. The makefile unexports
+  `argparser`, `ropes`, `ropesutf8`, `pounicode` and `polibfyaml`, all
+  in `POCLIBDIR` (default `~/.local/lib/poc`), on poc's library path,
+  where `make -f pocGNUmakefile install` in ArgParser and Ropes and
+  `make install` in pounicode and polibfyaml put them. The makefile unexports
   `POC_LIBRARY_PATH`, so `POCLIBDIR` is the only place it takes a
   library from. poc never compiles a module a library on the path
   has. A change one of them needs is made in its own repo, tested and
   installed there, and needs the user's go-ahead.
-  **After upgrading poc, reinstall all three**: a library records the
+  **After upgrading poc, reinstall all five** (pounicode before Ropes): a library records the
   poc that built it, and another poc refuses it.
 - **`Args` and `Err` come from poc's runtime library**, poc-rtl, which
   has them under both size models (voc's `-OC` library lacked `Args`;
@@ -119,7 +120,9 @@ make print-VAR  # show a makefile variable
   error and exit status against the voc build of obesm2_fmt2 and the
   Buffer port's binary, over every fixture and every flag set in
   `test/golden.cases`; it is what checks the error messages byte for
-  byte. Run both after any change. `make compare` needs both built, so
+  byte. It skips `casefold-2e` and `synthetic-2e`, where the voc
+  builds still sort names by Latin-1 case (PLAN.md, "Deliberate
+  differences"). Run both after any change. `make compare` needs both built, so
   it isn't part of `make test`.
 - **Regenerate golden files with `make golden`; never hand-edit one.**
   Add a line to `test/golden.cases` for new coverage and review the new
@@ -165,8 +168,9 @@ make print-VAR  # show a makefile variable
 - **Not `Ropes.Trim`**: it also strips form feed. `Besm2Text.Trim`
   strips blank, tab, LF and CR, as the Ada version does.
 - **Not `Ropes.CompareNoCase`** for sorting names: it folds ASCII only.
-  `Besm2Text.FoldCI` is the Ada `To_Lower` byte fold the golden files
-  depend on.
+  `Besm2Text.FoldCI` is `RopesUtf8.Lower`, UTF-8 simple lowercase
+  mapping, as the Ada version's `Utf8_Case.Lower`; the golden files
+  depend on it.
 - **`Ropes.Length` counts bytes.** Column widths use
   `Besm2Text.DisplayLength`; header underlines use bytes, as the Ada
   version does.

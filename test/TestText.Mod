@@ -17,6 +17,7 @@ VAR
   r, t: Rope;
   s: Besm2Text.String;
   y: ARRAY 2 OF CHAR;
+  z, w: ARRAY 3 OF CHAR;
   i: INTEGER;
 
 PROCEDURE Is(r: Rope; t: ARRAY OF CHAR): BOOLEAN;
@@ -98,10 +99,22 @@ BEGIN
   Check.Check(Less("Area", "Area Effect"), "LessCI: a proper prefix comes first");
   Check.Check(Less("", "a") & ~Less("a", "") & ~Less("", ""), "LessCI: the empty rope comes first");
   Check.Check(Less("Zebra", "Élan"), "LessCI: ASCII before a UTF-8 lead byte");
-  (* The Ada To_Lower folding: "É" is C3 89, and C3 is folded to E3,
-     past "“" (E2 80 9C), which isn't folded. *)
-  Check.Check(Less("“quoted”", "Élan"), "LessCI folds UTF-8 lead byte C3 as Ada's To_Lower does");
-  Check.Check(Ropes.CompareNoCase(R("“quoted”"), R("Élan")) > 0, "(Ropes.CompareNoCase doesn't)");
+  (* UTF-8 case, as the Ada version's Utf8_Case.Lower.  Lowered UTF-8
+     compares byte by byte in code-point order: "é" (U+00E9, C3 A9)
+     before "“" (U+201C, E2 80 9C).  The Latin-1 lowering this replaced
+     moved C3 to E3, past E2, and put Élan before éclair. *)
+  Check.Check(Less("élan vital", "“Quoted” Power") & ~Less("“Quoted” Power", "élan vital"),
+    "LessCI orders lowered UTF-8 by code point: é before “");
+  Check.Check(Less("éclair", "Élan") & ~Less("Élan", "éclair"), "LessCI lowers UTF-8 É: éclair before Élan");
+  Check.Check(~Less("ÉLAN", "élan") & ~Less("élan", "ÉLAN"), "LessCI: ÉLAN and élan are equal ignoring case");
+  Check.Check(Less("σάλος", "Σκιά") & ~Less("Σκιά", "σάλος"), "LessCI lowers Greek: σάλος before Σκιά");
+  Check.Check(Ropes.CompareNoCase(R("éclair"), R("Élan")) > 0, "(Ropes.CompareNoCase, A..Z only, puts Élan first)");
+  Check.Check(Is(Besm2Text.FoldCI(R("Ärger ÖL Σκιά")), "ärger öl σκιά"), "FoldCI lowers UTF-8 letters");
+  z[0] := 0C3X; z[1] := 0D7X; z[2] := 0X; w[0] := 0E3X; w[1] := 0D7X; w[2] := 0X;
+  t := Besm2Text.FoldCI(R(z));
+  Check.Check((Ropes.Length(t) = 2) & (Ropes.Fetch(t, 0) = 0C3X) & (Ropes.Fetch(t, 1) = 0D7X),
+    "FoldCI passes invalid UTF-8 through unchanged");
+  Check.Check(Less(z, w), "LessCI: invalid C3 D7 isn't lowered to E3 D7");
   Check.Check(Besm2Text.LessCI(Long("The Same Long Prefix, ", "continued in a second leaf, ", "ending in A"),
                                R("the same long prefix, continued in a second leaf, ending in b")),
     "LessCI across several leaves");

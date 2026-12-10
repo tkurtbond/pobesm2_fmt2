@@ -21,8 +21,11 @@ failed=0 count=0
 [ -x "$ref" ] || { echo "compare.sh: not executable: $ref (make in the Buffer port)" >&2; exit 2; }
 
 # Fixtures where this program departs from the Buffer port on purpose,
-# following the Ada version, each with a PLAN.md entry: none now.
-skip=" "
+# following the Ada version, each with a PLAN.md entry ("Deliberate
+# differences"): names that sort by UTF-8 case, which the voc builds
+# still fold as Latin-1.  They are left out of the several-files runs
+# too; the golden files still cover them.
+skip=" casefold-2e synthetic-2e "
 
 # The flag sets of test/golden.cases, each once, plus none.
 mapfile -t flagsets < <(echo; grep -vE '^[[:space:]]*(#|$)' test/golden.cases \
@@ -71,7 +74,10 @@ for f in test/data/*.yaml; do
 done
 
 # Several files in one run, bad ones among them, and -o.
-mapfile -t all < <(ls test/data/*.yaml)
+all=()
+for f in test/data/*.yaml; do
+  [[ $skip == *" $(basename "$f" .yaml) "* ]] || all+=("$f")
+done
 same "every fixture in one run" /dev/null "${all[@]}"
 same "every fixture in one run [-m -U ~]" /dev/null -m -U '~' "${all[@]}"
 same "every fixture in one run [-H -R Root -S]" /dev/null -H -R Root -S "${all[@]}"

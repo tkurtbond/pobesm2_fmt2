@@ -18,7 +18,10 @@ itself a port of `besm2-rst.scm` from
 
 The output is byte-for-byte the same as the Ada binary's (the golden
 tests check this) and, standard error and exit statuses included, as
-the voc build's and the Buffer port's (`make compare` checks this).
+the voc build's and the Buffer port's (`make compare` checks this),
+except where names sort ignoring case: this program and the Ada one
+lower UTF-8 letters, with Ropes' `RopesUtf8`, while the voc builds
+still lower bytes as Latin-1 (PLAN.md, "UTF-8 case mapping").
 
 ## Usage
 
@@ -47,11 +50,12 @@ You need:
 - poc, with its runtime library `poc-rtl`, on `PATH` (override with
   `POC=`), and clang, which poc runs.
 - libfyaml, found through `pkg-config`.
-- The poc libraries `argparser` and `ropes`, installed by
-  `make -f pocGNUmakefile install` in ArgParser and Ropes, and
-  `polibfyaml`, installed by `make install` in
-  `~/Repos/Oberon/polibfyaml`, all into `POCLIBDIR` (default
-  `~/.local/lib/poc`).
+- The poc libraries `argparser`, `ropes` and `ropesutf8`, installed
+  by `make -f pocGNUmakefile install` in ArgParser and Ropes, and
+  `pounicode` and `polibfyaml`, installed by `make install` in
+  `~/Repos/Oberon/pounicode` and `~/Repos/Oberon/polibfyaml`, all into
+  `POCLIBDIR` (default `~/.local/lib/poc`). Install pounicode before
+  Ropes, whose `ropesutf8` is built against it.
   Install them again after upgrading poc, which refuses a library
   another version built.
 - For `make valgrind` only, a checkout of polibfyaml at `POLIBFYAML`

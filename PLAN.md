@@ -478,9 +478,46 @@ Each step ends with its tests passing and this file updated.
 
 ## Deliberate differences from the Buffer port
 
-None. The one there was (step 7) was a defect in the Buffer port, and
+- **Names sort by UTF-8 case** (next section), as the Ada version does
+  now; the Buffer port and the voc build of obesm2_fmt2 keep Latin-1
+  folding. They differ on `casefold-2e` and `synthetic-2e`, which
+  `test/compare.sh` skips, leaving them out of its several-files runs
+  too.
+
+The one there was before (step 7) was a defect in the Buffer port, and
 it has been fixed there the same way. A new one needs an entry here
 and a `skip` in `test/compare.sh`.
+
+## UTF-8 case mapping `[done]`
+
+Decided with the user 2026-12-10, following the Ada besm2_fmt (its
+PLAN.md §10), which follows ova_fmt (its PLAN.md §9 item 11). Names sort
+ignoring case by Unicode simple lowercase mapping over UTF-8; the Ada
+version's `CI_Less` had used `To_Lower`, which lowers bytes C0..DE as
+Latin-1 and so moved names that start with some UTF-8 letters ("é", C3,
+became E3, past "“"'s E2). Invalid UTF-8 passes through unchanged.
+
+- `Besm2Text.FoldCI` is now `RopesUtf8.Lower`, from the Ropes repo's
+  `ropesutf8` library, which uses pounicode's tables; the Latin-1
+  `Lower` is gone. Lowered, not folded, as the Ada version does: the
+  two differ for final ς and a few others. Ropes' own `test-utf8`
+  checks `RopesUtf8` against the Ada `Utf8_Case` byte for byte.
+- The GNUmakefile links `ropesutf8` and `pounicode` as well.
+- TestText's Latin-1 check ("“quoted”" before "Élan") is replaced by
+  seven UTF-8 checks: é before “, éclair before Élan, ÉLAN equal to
+  élan, σάλος before Σκιά, FoldCI of Ärger, ÖL and Σκιά, and invalid
+  C3 D7 passed through and not lowered to E3 D7. All seven fail with
+  the old `Besm2Text`.
+- `test/data/casefold-2e.yaml`, copied from the Ada repo, and its 37
+  golden files; `make golden` from the Ada binary also changed 37
+  `synthetic-2e` golden files ("élan vital" now before "“Quoted”
+  Power") and the five several-files ones (that swap, and the new
+  fixture). They are identical to the Ada repo's. With the old
+  `Besm2Text`, 79 golden cases fail.
+- `make test` passes; `make compare` passes, skipping the two
+  fixtures (1424 runs against each voc build).
+- obesm2_fmt and obesm2_fmt2 keep Latin-1 folding: voc can't build
+  pounicode (the user's decision, recorded in their PLAN.md).
 
 ## Open questions
 
